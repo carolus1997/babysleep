@@ -7,8 +7,17 @@ export const MS_PER_MIN = 60_000;
 export const MS_PER_HOUR = 3_600_000;
 export const MS_PER_24H = 24 * MS_PER_HOUR;
 
+/**
+ * Zonas ya comprobadas. Validar una zona crea un `Intl.DateTimeFormat`, que es caro, y casi todas las funciones de
+ * este archivo la validan en cada llamada: sin recordarlo, recorrer el historial bloqueaba la pantalla varios segundos.
+ */
+const validZones = new Set<string>();
+
 export function isValidZone(zone: string): boolean {
-  return IANAZone.isValidZone(zone);
+  if (validZones.has(zone)) return true;
+  const valid = IANAZone.isValidZone(zone);
+  if (valid) validZones.add(zone);
+  return valid;
 }
 
 function assertZone(zone: string): void {

@@ -58,11 +58,21 @@ export function History() {
   const open = useOpenSet(dates.length > 0 ? [dates[0] as string] : []);
   const allIds = useMemo(() => [...dates, ...weeks.map((w) => `w${w.key}`)], [dates, weeks]);
 
+  // Siestas + noche de cada día (la noche entera, con los despertares largos descontados); con la noche en curso suma
+  // hasta ahora. A cada día se le pasan solo SUS descansos: darle todo el historial crecía con el cuadrado de los días.
+  const thr = thresholdMs(baby ?? undefined);
+  const totals = useMemo(
+    () =>
+      new Map(
+        [...groups].map(([date, list]) => [date, sleepDayTotals(list, date, ctx.zone, { nowMs: now, awakenings, awakeningThresholdMs: thr })]),
+      ),
+    [groups, ctx.zone, now, awakenings, thr],
+  );
+
   if (baby === null) return null;
   const catName = (id: string) => cats.find((c) => c.id === id)?.label_i18n['es'] ?? '';
-  const dayOf = (date: string) =>
-    // Siestas + noche del día (la noche entera, con los despertares largos descontados); con la noche en curso suma hasta ahora.
-    sleepDayTotals(sessions, date, ctx.zone, { nowMs: now, awakenings, awakeningThresholdMs: thresholdMs(baby) });
+  // `dates` y las semanas salen de `groups`, así que todo día que se pinta tiene su total.
+  const dayOf = (date: string) => totals.get(date) as ReturnType<typeof sleepDayTotals>;
 
   const renderDay = (date: string) => {
     const list = groups.get(date) ?? [];
