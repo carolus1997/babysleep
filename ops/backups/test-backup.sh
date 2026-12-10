@@ -59,7 +59,10 @@ grep -q 'Restauración de prueba correcta' "$tmp/log.txt" && ok "se hizo la rest
 for who in madre padre; do
   age -d -i "$tmp/$who.key" -o "$tmp/$who.dump" "$out" || fail "$who no puede descifrar"
   head -c 5 "$tmp/$who.dump" | grep -q 'PGDMP' || fail "lo descifrado por $who no es un volcado de pg_dump"
-  pg_restore -l "$tmp/$who.dump" | grep -q 'TABLE app baby' || fail "el volcado de $who no contiene la tabla baby"
+  # El índice va a un archivo y no por una tubería: `grep -q` la cierra al encontrar la línea, pg_restore falla al
+  # seguir escribiendo («Broken pipe») y, con pipefail, parecía que la tabla no estaba.
+  pg_restore -l "$tmp/$who.dump" > "$tmp/$who.toc" || fail "pg_restore no puede leer el volcado de $who"
+  grep -q 'TABLE app baby' "$tmp/$who.toc" || fail "el volcado de $who no contiene la tabla baby"
   ok "$who descifra la copia y es un volcado válido"
 done
 cmp -s "$tmp/madre.dump" "$tmp/padre.dump" && ok "las dos claves descifran exactamente lo mismo"
